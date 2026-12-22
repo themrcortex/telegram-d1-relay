@@ -47,6 +47,17 @@ curl --fail-with-body "$WORKER_URL/getMe" \
 
 Compare the returned bot ID and username with the intended bot. For an API call such as `sendMessage`, send a POST to `$WORKER_URL/sendMessage` with a JSON body containing `chat_id` and `text`. For other methods pass the normal Telegram query, JSON or multipart parameters as appropriate. The Worker validates the token's syntax and builds the URL against the fixed official Telegram API host. Telegram validates the token and applies the bot's permissions. The Worker never forwards the proxy authentication headers or accepts an upstream host from callers. Review the method allowlist in `worker.js` for supported calls. Treat both headers as secrets in backend logs and traces.
 
+## Python example based on OrNet
+
+For a persistent bot backend, use one reusable async HTTP client with the Worker webhook and D1 inbox. The [Python example](examples/ornet_connection.py) follows OrNet's connection pattern. Set `TELEGRAM_API_URL` to the HTTPS Worker origin and supply `PROXY_KEY` through the backend environment. OrNet's proxy client sends the proxy key and uses the Worker's `BOT_TOKEN` secret. With this relay you can instead set `BOT_TOKEN` in the backend environment to send it in the request header.
+
+```sh
+python -m pip install httpx
+python examples/ornet_connection.py
+```
+
+The example checks the bot identity and reads the inbox without acknowledging updates. In your service, keep the client open and call `process_batch` from one consumer. Commit your handler's work before it returns, deduplicate by `update_id`, and back off on transient failures. Avoid blindly retrying Telegram message sends after a timeout, because Telegram may already have accepted them.
+
 ## Receive updates with D1
 
 Register the URL `$WORKER_URL/telegram-webhook` and the matching `TELEGRAM_WEBHOOK_SECRET` as `secret_token` using Telegram's `setWebhook` method. Telegram sends it in `X-Telegram-Bot-Api-Secret-Token`. This incoming route does not use the proxy key or bot token. The Worker verifies the webhook secret and saves the update to D1 before acknowledging it to Telegram.
