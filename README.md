@@ -28,7 +28,23 @@ cd telegram-d1-relay
 5. Deploy with `npx wrangler deploy`. Set `PROXY_KEY` and `TELEGRAM_WEBHOOK_SECRET` with `npx wrangler secret put <NAME>` before opening the relay to your bot. Use independent random values, for example generated with `openssl rand -hex 32`. Use the same webhook secret when registering the webhook in Telegram.
 6. Optionally set `BOT_TOKEN` with Wrangler as a fallback for existing clients that send only the proxy key. If configured, it also pins the deployment to that token.
 
-For Dashboard deployment, connect the GitHub repo or paste the complete `worker.js`. Add the D1 binding and both secrets under the Worker's settings, apply the same migrations using Wrangler, and configure the hourly cron from `wrangler.toml` if using backup staging.
+### Deploy without Wrangler
+
+Use the Cloudflare Dashboard for Worker deployment, D1 setup and configuration. The bot server does not need Wrangler or a terminal connection to Cloudflare.
+
+1. Open **Workers & Pages → Create application → Workers → Import a repository**. Connect GitHub, select `themrcortex/telegram-d1-relay`, name the Worker `telegram-d1-relay`, and deploy the `main` branch. If repository import is unavailable, create a Worker and paste the complete `worker.js` contents into the editor.
+2. Open **Storage & databases → D1 SQL Database → Create** and create `telegram-d1-relay`.
+3. Open that D1 database's **Console**. Copy all SQL from `migrations/0001_webhook_inbox.sql` in GitHub, paste and run it. Repeat once with `migrations/0002_backup_transport.sql`, in that order.
+4. In the Worker, open **Settings → Bindings → Add → D1 database**. Set variable name to `WEBHOOK_INBOX`, select the database created above, and save.
+5. Open **Settings → Variables and Secrets → Add**. Store these as encrypted **Secrets**, not plain text variables:
+   - `PROXY_KEY`: a new random value shared with the bot backend.
+   - `TELEGRAM_WEBHOOK_SECRET`: a separate random value also used when registering the Telegram webhook.
+   - `BOT_TOKEN`: optional. Add this only if the Worker should store and pin one bot token. The recommended setup sends `X-Telegram-Bot-Token` with each backend request instead.
+6. Add regular **Variables** for request time limits if needed. Defaults are `UPSTREAM_ACTION_MS=8000`, `UPSTREAM_POLL_MS=22000`, and `UPSTREAM_UPLOAD_MS=75000`.
+7. Under **Settings → Triggers → Cron Triggers**, add `0 * * * *` to clean expired staged backup data. Save and deploy after changing bindings, variables or triggers.
+8. Check `https://<worker>.<subdomain>.workers.dev/health`. The expected response is `{"worker":"online","upload_buffering":"enabled"}`. Then call authenticated `getMe` and inbox routes to verify secrets and D1.
+
+Cloudflare does not reveal saved Secret values. If a value is lost, generate a new one and update every place that uses it. Keep proxy keys and bot tokens in the bot server's secret environment and out of GitHub.
 
 ## Connect your bot
 

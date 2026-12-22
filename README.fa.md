@@ -30,7 +30,35 @@ npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
 
 ۳. برای هر راز یک مقدار تصادفی جدا بساز، مثلاً با `openssl rand -hex 32`. آدرس HTTPS خروجی deploy را برای بک‌اند نگه دار. برای توسعهٔ محلی، migration را با `--local` اجرا کن و با `npx wrangler dev` بالا بیاور. رازهای محلی را در فایل ثبت‌نشدهٔ `.dev.vars` نگه دار.
 
-اگر از Dashboard نصب می‌کنی، مخزن را وصل کن یا کل `worker.js` را در ویرایشگر Worker بگذار. binding دیتابیس و Secrets را در تنظیمات Worker اضافه کن. مهاجرت‌ها همچنان باید روی D1 اجرا شوند. برای پاک‌سازی فایل‌های موقت پشتیبان، Cron ساعتی `0 * * * *` را هم تنظیم کن.
+## نصب کامل از داشبورد بدون Wrangler
+
+برای deploy و تنظیمات Cloudflare می‌توانی فقط از داشبورد استفاده کنی. سرور ربات برای اتصال به Worker نیازی به Wrangler ندارد.
+
+۱. در داشبورد Cloudflare وارد **Workers & Pages → Create application → Workers → Import a repository** شو. GitHub را متصل کن و مخزن `themrcortex/telegram-d1-relay` را انتخاب کن. نام Worker را `telegram-d1-relay` بگذار و شاخهٔ `main` را deploy کن. اگر اتصال مخزن در دسترس نیست، Worker جدید بساز و کل محتوای فایل `worker.js` را در ویرایشگر آنلاین قرار بده و Deploy را بزن.
+
+۲. از **Storage & databases → D1 SQL Database → Create** یک دیتابیس با نام `telegram-d1-relay` بساز.
+
+۳. صفحهٔ همان دیتابیس را باز کن و وارد **Console** شو. در GitHub فایل `migrations/0001_webhook_inbox.sql` را باز کن، کل SQL را کپی کن، داخل Console پیست کن و اجرا کن. همین کار را یک بار برای `migrations/0002_backup_transport.sql` انجام بده. ترتیب اجرا باید اول `0001` و بعد `0002` باشد.
+
+۴. به تنظیمات Worker برو و از **Settings → Bindings → Add → D1 database** یک binding بساز. نام متغیر را دقیقاً `WEBHOOK_INBOX` بگذار، دیتابیسی را که ساختی انتخاب کن و ذخیره کن.
+
+۵. در **Settings → Variables and Secrets → Add** این مقادیر را به شکل **Secret رمزگذاری‌شده** اضافه کن، نه Variable معمولی:
+
+- `PROXY_KEY`: یک مقدار تصادفی تازه که همان را در محیط امن سرور ربات می‌گذاری.
+- `TELEGRAM_WEBHOOK_SECRET`: یک مقدار تصادفی جدا که در تنظیم وبهوک تلگرام هم استفاده می‌کنی.
+- `BOT_TOKEN`: اختیاری. فقط وقتی اضافه کن که می‌خواهی Worker یک توکن ثابت ذخیره و قفل کند. روش پیشنهادی این است که سرور ربات هدر `X-Telegram-Bot-Token` را در هر درخواست بفرستد.
+
+۶. اگر مقدارهای محدودیت زمانی را می‌خواهی دستی تنظیم کنی، این موارد را به شکل **Variable عادی** اضافه کن. این‌ها پیش‌فرض کد هستند و ضروری نیستند:
+
+- `UPSTREAM_ACTION_MS` با مقدار `8000`
+- `UPSTREAM_POLL_MS` با مقدار `22000`
+- `UPSTREAM_UPLOAD_MS` با مقدار `75000`
+
+۷. در **Settings → Triggers → Cron Triggers** مقدار `0 * * * *` را اضافه کن تا داده‌های منقضی‌شدهٔ انتقال پشتیبان پاک شوند. بعد از تغییر Binding یا Variable یا Secret، Worker را دوباره Deploy کن.
+
+۸. آدرس `https://<نام-worker>.<زیر دامنه>.workers.dev/health` را باز کن. پاسخ معمول `{"worker":"online","upload_buffering":"enabled"}` است. سپس از نمونهٔ پایتون یا درخواست احراز هویت‌شدهٔ `getMe` و صف، کلیدها و D1 را بررسی کن.
+
+داشبورد مقدار Secret ذخیره‌شده را دوباره نشان نمی‌دهد. اگر فراموش شد، مقدار تازه بساز و در هر دو سمت به‌روزرسانی کن. کلید پروکسی و توکن ربات را فقط در محیط امن سرور ربات نگه دار و در گیت‌هاب قرار نده.
 
 ## اتصال بک‌اند ربات
 
