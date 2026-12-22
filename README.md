@@ -1,5 +1,7 @@
 # Telegram D1 Relay
 
+[English](README.md) · [راهنمای فارسی](README.fa.md)
+
 A Cloudflare Worker that relays selected Telegram Bot API calls and stores incoming webhook updates in Cloudflare D1 (managed SQLite).
 
 ```text
@@ -10,6 +12,14 @@ Telegram → POST /telegram-webhook → D1 → bot backend reads and acknowledge
 Use one Worker, one D1 database and one set of secrets per bot. The inbox is shared within a deployment and does not partition updates by token.
 
 ## Deploy on Cloudflare
+
+You need a Cloudflare account with Workers and D1 access, a supported Node.js release with npm, and a bot token from [BotFather](https://t.me/BotFather). Start from the repository root:
+
+```sh
+git clone https://github.com/themrcortex/telegram-d1-relay.git
+cd telegram-d1-relay
+```
+
 
 1. Install Node.js and sign in with Wrangler using `npx wrangler login`.
 2. Create the managed SQLite database with `npx wrangler d1 create telegram-d1-relay`.
@@ -44,6 +54,40 @@ Register the URL `$WORKER_URL/telegram-webhook` and the matching `TELEGRAM_WEBHO
 Your backend reads `GET /getWebhookInbox?after=0` using `X-Proxy-Key`. Each result includes `sequence`, `received_ms` and `update`. Process in sequence order and post `{"through": last_processed_sequence}` to `/ackWebhookInbox` using the same key and JSON content type. Acknowledge only the contiguous batch successfully processed. Use one consumer and deduplicate by Telegram `update_id` in your backend, since retries or restarts can replay updates. Use `getWebhookInfo` to check webhook registration and pending updates. `GET /health` checks Worker availability. A successful authenticated inbox read also checks the D1 binding and schema.
 
 For Telegram long polling, clear any existing webhook via `deleteWebhook` before calling `getUpdates` through the relay. D1 is still required for webhook inbox and staged backups.
+
+### Register the webhook and verify delivery
+
+Load `WORKER_URL`, `PROXY_KEY`, `BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` into the backend environment. Use the HTTPS deployment URL without a trailing slash.
+
+```sh
+jq -n --arg url "$WORKER_URL/telegram-webhook" \
+  --arg secret "$TELEGRAM_WEBHOOK_SECRET" \
+  '{url:$url, secret_token:$secret, allowed_updates:["message","callback_query"]}' |
+curl --fail-with-body "$WORKER_URL/setWebhook" \
+  -H "X-Proxy-Key: $PROXY_KEY" -H "X-Telegram-Bot-Token: $BOT_TOKEN" \
+  -H 'Content-Type: application/json' --data-binary @-
+
+curl --fail-with-body "$WORKER_URL/getWebhookInfo" \
+  -H "X-Proxy-Key: $PROXY_KEY" -H "X-Telegram-Bot-Token: $BOT_TOKEN"
+
+curl --fail-with-body "$WORKER_URL/getWebhookInbox?after=0" \
+  -H "X-Proxy-Key: $PROXY_KEY"
+```
+
+Send your bot a private message before reading the inbox. The Worker stores only `message` and `callback_query` updates and returns up to 10 items per read. An empty result is normal after acknowledgment. Do not acknowledge a test batch unless you intend to remove it. The registration example requires `jq`.
+
+## Troubleshooting and maintenance
+
+| Symptom | Check |
+| --- | --- |
+| Worker returns 401 | Compare the proxy key for backend requests or the webhook secret for Telegram requests. Re-register the webhook after rotating its secret. |
+| Worker returns 403 for a token mismatch | Match the token header to the optional pinned `BOT_TOKEN` secret. |
+| Inbox returns 503 | Check the `WEBHOOK_INBOX` binding, webhook secret and remote migrations. |
+| Inbox is empty | Confirm the registered URL and allowed updates through `getWebhookInfo`, then send a fresh private message and check whether the consumer already acknowledged it. |
+| Telegram reports 409 during polling | Check for an active webhook or another polling process for the same bot. |
+| Telegram reports 429 | Respect Telegram's retry delay before sending again. |
+
+For updates, apply pending remote migrations before deploying the new Worker. Use `npx wrangler tail` to inspect runtime errors. Keep credentials and update payloads out of logs and Git. Use separate bindings and secrets for local development, and put local secret values in an untracked `.dev.vars` file.
 
 ## Optional staged backups
 
