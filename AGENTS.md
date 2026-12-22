@@ -9,7 +9,7 @@ Read docs/DEVELOPMENT.md before changing code.
 - Preserve ordered inbox reads, idempotent update_id insertion and acknowledge-only-after-success behavior.
 - Add numbered migrations for schema changes. Never edit a deployed migration.
 - Add regression tests. Update both READMEs when setup or user-facing behavior changes.
-- Keep examples/ornet_connection.py aligned with the connection behavior.
+- Keep examples/python_connection.py aligned with the connection behavior.
 - Use readable JavaScript and SQLite SQL. Avoid unrelated changes and dependencies.
 
 Validate from the repository root:

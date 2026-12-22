@@ -1,6 +1,6 @@
 # Telegram D1 Relay
 
-[English](README.md) · [راهنمای فارسی](README.fa.md) · [Python example](examples/ornet_connection.py) · [D1 migrations](migrations/) · [Development guide](docs/DEVELOPMENT.md) · [AI agent rules](AGENTS.md)
+[English](README.md) · [راهنمای فارسی](README.fa.md) · [Python example](examples/python_connection.py) · [D1 migrations](migrations/) · [Development guide](docs/DEVELOPMENT.md) · [AI agent rules](AGENTS.md)
 
 [Open repository](https://github.com/themrcortex/telegram-d1-relay) · [Cloudflare Dashboard](https://dash.cloudflare.com/) · [Telegram Bot API](https://core.telegram.org/bots/api)
 
@@ -11,7 +11,7 @@
 | Deploy with Wrangler | [Cloudflare deployment](#deploy-on-cloudflare) |
 | Configure everything in the Dashboard | [Deploy without Wrangler](#deploy-without-wrangler) |
 | Connect an existing bot backend | [Bot connection](#connect-your-bot) |
-| Use the OrNet-style Python client | [Python example](#python-example-based-on-ornet) |
+| Use the Python client | [Python example](#python-example) |
 | Receive and process webhook updates | [D1 inbox](#receive-updates-with-d1) |
 | Diagnose an error | [Troubleshooting](#troubleshooting-and-maintenance) |
 | Extend methods or routes | [Development guide](docs/DEVELOPMENT.md) |
@@ -94,13 +94,13 @@ curl --fail-with-body "$WORKER_URL/getMe" \
 
 Compare the returned bot ID and username with the intended bot. For an API call such as `sendMessage`, send a POST to `$WORKER_URL/sendMessage` with a JSON body containing `chat_id` and `text`. For other methods pass the normal Telegram query, JSON or multipart parameters as appropriate. The Worker validates the token's syntax and builds the URL against the fixed official Telegram API host. Telegram validates the token and applies the bot's permissions. The Worker never forwards the proxy authentication headers or accepts an upstream host from callers. Review the method allowlist in `worker.js` for supported calls. Treat both headers as secrets in backend logs and traces.
 
-## Python example based on OrNet
+## Python example
 
-For a persistent bot backend, use one reusable async HTTP client with the Worker webhook and D1 inbox. The [Python example](examples/ornet_connection.py) follows OrNet's connection pattern. Set `TELEGRAM_API_URL` to the HTTPS Worker origin and supply `PROXY_KEY` through the backend environment. OrNet's proxy client sends the proxy key and uses the Worker's `BOT_TOKEN` secret. With this relay you can instead set `BOT_TOKEN` in the backend environment to send it in the request header.
+For a persistent bot backend, use one reusable async HTTP client with the Worker webhook and D1 inbox. The [Python example](examples/python_connection.py) shows this connection pattern. Set `TELEGRAM_API_URL` to the HTTPS Worker origin and supply `PROXY_KEY` through the backend environment. The example sends the proxy key and uses the Worker's `BOT_TOKEN` secret. You can instead set `BOT_TOKEN` in the backend environment to send it in the request header.
 
 ```sh
 python -m pip install httpx
-python examples/ornet_connection.py
+python examples/python_connection.py
 ```
 
 The example checks the bot identity and reads the inbox without acknowledging updates. In your service, keep the client open and call `process_batch` from one consumer. Commit your handler's work before it returns, deduplicate by `update_id`, and back off on transient failures. Avoid blindly retrying Telegram message sends after a timeout, because Telegram may already have accepted them.
@@ -157,7 +157,7 @@ For updates, apply pending remote migrations before deploying the new Worker. Us
 
 ## Optional staged backups
 
-Migration `0002_backup_transport.sql` creates backup staging tables. The authenticated backup routes are used by the original OrNet Shop backup sender. Use the same backend bot token on each backup call. The hourly scheduled handler removes expired staging data. See the endpoint handlers for request formats.
+Migration `0002_backup_transport.sql` creates backup staging tables. The authenticated backup routes let a bot backend transfer backup files in encrypted chunks. Use the same backend bot token on each backup call. The hourly scheduled handler removes expired staging data. See the endpoint handlers for request formats.
 
 ## License
 

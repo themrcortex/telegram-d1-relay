@@ -176,9 +176,9 @@ async function commit(env, data) {
     if (hex !== row.plain_sha256) throw new Error("Backup digest mismatch");
     const form = new FormData();
     form.set("chat_id", row.owner_id);
-    form.set("caption", "💾 نسخهٔ پشتیبان OrNet Shop");
+    form.set("caption", "💾 نسخهٔ پشتیبان فروشگاه");
     form.set("document", new File([clear],
-      "ornetshop-" + new Date().toISOString().replaceAll(":", "-") + ".sqlite3.gz",
+      "shop-backup-" + new Date().toISOString().replaceAll(":", "-") + ".sqlite3.gz",
       { type: "application/gzip" }));
     const upstream = await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendDocument", {
       method: "POST", body: form, redirect: "manual", cache: "no-store",

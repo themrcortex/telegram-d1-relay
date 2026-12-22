@@ -1,4 +1,4 @@
-"""OrNet-style asynchronous HTTPS connection to Telegram D1 Relay."""
+"""Asynchronous HTTPS connection to Telegram D1 Relay."""
 import asyncio
 import os
 from urllib.parse import urlsplit

@@ -1,6 +1,6 @@
 # Development and extension guide
 
-[English README](../README.md) · [راهنمای فارسی](../README.fa.md) · [Python example](../examples/ornet_connection.py)
+[English README](../README.md) · [راهنمای فارسی](../README.fa.md) · [Python example](../examples/python_connection.py)
 
 This guide is for maintainers and coding agents extending Telegram D1 Relay. Read it with the root AGENTS.md. This Worker is a Telegram gateway, not an open URL proxy. Keep its upstream fixed to Telegram.
 
@@ -11,7 +11,7 @@ This guide is for maintainers and coding agents extending Telegram D1 Relay. Rea
 | worker.js | Routes, Telegram Bot API proxy, webhook inbox and encrypted backup handlers |
 | migrations/0001_webhook_inbox.sql | D1 schema for the webhook inbox |
 | migrations/0002_backup_transport.sql | D1 schema for encrypted temporary backup staging |
-| examples/ornet_connection.py | Async Python client and inbox example |
+| examples/python_connection.py | Async Python client and inbox example |
 | worker.test.mjs | Gateway, auth, forwarding, timeout and webhook tests |
 | backup_transport.test.mjs | Encrypted backup, validation, replay and D1 budget tests |
 | wrangler.toml | Worker entry point, defaults, cron and optional D1 binding |
@@ -68,7 +68,7 @@ Test a fresh install with all migrations and an upgrade from the previous schema
 
 Use a reusable httpx.AsyncClient with the Worker origin as base_url, X-Proxy-Key in client headers and X-Telegram-Bot-Token per request, or pin BOT_TOKEN in the Worker. Keep redirects disabled and read credentials from environment variables or a secret manager.
 
-Use one inbox consumer. Process updates idempotently, persist backend work before acknowledging D1 and back off after transient errors. A timeout on an outbound Telegram write has an ambiguous result and can cause duplicate messages if blindly retried. See examples/ornet_connection.py.
+Use one inbox consumer. Process updates idempotently, persist backend work before acknowledging D1 and back off after transient errors. A timeout on an outbound Telegram write has an ambiguous result and can cause duplicate messages if blindly retried. See examples/python_connection.py.
 
 ## Tests and release
 
