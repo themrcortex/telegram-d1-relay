@@ -1,6 +1,6 @@
 # راهنمای Telegram D1 Relay
 
-[English](README.md) · [فارسی](README.fa.md) · [نمونهٔ پایتون](examples/ornet_connection.py) · [مهاجرت‌های D1](migrations/)
+[English](README.md) · [فارسی](README.fa.md) · [نمونهٔ پایتون](examples/ornet_connection.py) · [مهاجرت‌های D1](migrations/) · [راهنمای توسعه](docs/DEVELOPMENT.md) · [قواعد عامل هوش مصنوعی](AGENTS.md)
 
 [صفحهٔ مخزن](https://github.com/themrcortex/telegram-d1-relay) · [داشبورد Cloudflare](https://dash.cloudflare.com/) · [Telegram Bot API](https://core.telegram.org/bots/api)
 
@@ -14,6 +14,7 @@
 | استفاده از نمونهٔ پایتون OrNet | [نمونهٔ پایتون](#نمونهٔ-اتصال-پایتون-به-روش-ornet) |
 | پردازش وبهوک و صف D1 | [دریافت به‌روزرسانی‌ها](#وبهوک-و-پردازش-صف) |
 | پیدا کردن علت خطا | [رفع اشکال](#بررسی-و-رفع-اشکال) |
+| افزودن متد یا مسیر | [راهنمای توسعه](docs/DEVELOPMENT.md) |
 
 این Worker درخواست‌های مجاز بک‌اند ربات را به API رسمی تلگرام می‌فرستد. اگر دریافت به‌روزرسانی را روی وبهوک تنظیم کنی، تلگرام آن‌ها را به Worker تحویل می‌دهد و Worker در Cloudflare D1 ذخیره می‌کند تا بک‌اند بخواند و پس از پردازش تأیید کند.
 

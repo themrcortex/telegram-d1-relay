@@ -1,6 +1,6 @@
 # Telegram D1 Relay
 
-[English](README.md) · [راهنمای فارسی](README.fa.md) · [Python example](examples/ornet_connection.py) · [D1 migrations](migrations/)
+[English](README.md) · [راهنمای فارسی](README.fa.md) · [Python example](examples/ornet_connection.py) · [D1 migrations](migrations/) · [Development guide](docs/DEVELOPMENT.md) · [AI agent rules](AGENTS.md)
 
 [Open repository](https://github.com/themrcortex/telegram-d1-relay) · [Cloudflare Dashboard](https://dash.cloudflare.com/) · [Telegram Bot API](https://core.telegram.org/bots/api)
 
@@ -14,6 +14,7 @@
 | Use the OrNet-style Python client | [Python example](#python-example-based-on-ornet) |
 | Receive and process webhook updates | [D1 inbox](#receive-updates-with-d1) |
 | Diagnose an error | [Troubleshooting](#troubleshooting-and-maintenance) |
+| Extend methods or routes | [Development guide](docs/DEVELOPMENT.md) |
 
 A Cloudflare Worker that relays selected Telegram Bot API calls and stores incoming webhook updates in Cloudflare D1 (managed SQLite).
 
