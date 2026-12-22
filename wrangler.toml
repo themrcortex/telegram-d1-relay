@@ -1,0 +1,19 @@
+name = "telegram-d1-relay"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+UPSTREAM_ACTION_MS = "8000"
+UPSTREAM_POLL_MS = "22000"
+UPSTREAM_UPLOAD_MS = "75000"
+
+[triggers]
+crons = ["0 * * * *"]
+
+# Create the database with Wrangler, then uncomment and fill in its ID.
+# [[d1_databases]]
+# binding = "WEBHOOK_INBOX"
+# database_name = "telegram-d1-relay"
+# database_id = "REPLACE_WITH_D1_DATABASE_ID"
+# migrations_dir = "migrations"

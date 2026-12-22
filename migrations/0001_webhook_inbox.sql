@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS webhook_inbox (
+    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+    update_id INTEGER NOT NULL UNIQUE,
+    payload TEXT NOT NULL,
+    received_ms INTEGER NOT NULL
+);
