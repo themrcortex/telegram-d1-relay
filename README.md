@@ -1,6 +1,19 @@
 # Telegram D1 Relay
 
-[English](README.md) · [راهنمای فارسی](README.fa.md)
+[English](README.md) · [راهنمای فارسی](README.fa.md) · [Python example](examples/ornet_connection.py) · [D1 migrations](migrations/)
+
+[Open repository](https://github.com/themrcortex/telegram-d1-relay) · [Cloudflare Dashboard](https://dash.cloudflare.com/) · [Telegram Bot API](https://core.telegram.org/bots/api)
+
+## Quick navigation
+
+| I want to… | Go to |
+| --- | --- |
+| Deploy with Wrangler | [Cloudflare deployment](#deploy-on-cloudflare) |
+| Configure everything in the Dashboard | [Deploy without Wrangler](#deploy-without-wrangler) |
+| Connect an existing bot backend | [Bot connection](#connect-your-bot) |
+| Use the OrNet-style Python client | [Python example](#python-example-based-on-ornet) |
+| Receive and process webhook updates | [D1 inbox](#receive-updates-with-d1) |
+| Diagnose an error | [Troubleshooting](#troubleshooting-and-maintenance) |
 
 A Cloudflare Worker that relays selected Telegram Bot API calls and stores incoming webhook updates in Cloudflare D1 (managed SQLite).
 
@@ -8,6 +21,12 @@ A Cloudflare Worker that relays selected Telegram Bot API calls and stores incom
 Bot backend → HTTPS Worker → https://api.telegram.org/bot<TOKEN>/<method>
 Telegram → POST /telegram-webhook → D1 → bot backend reads and acknowledges
 ```
+
+| Component | Role |
+| --- | --- |
+| Bot backend | Authenticates to the Worker with `X-Proxy-Key` and supplies the BotFather token per request |
+| Cloudflare Worker | Validates requests, calls Telegram's fixed Bot API host and accepts signed webhook updates |
+| Cloudflare D1 | SQLite backed inbox for updates that the backend has not acknowledged |
 
 Use one Worker, one D1 database and one set of secrets per bot. The inbox is shared within a deployment and does not partition updates by token.
 
@@ -48,6 +67,17 @@ Cloudflare does not reveal saved Secret values. If a value is lost, generate a n
 
 ## Connect your bot
 
+| Setting | Where it lives | Purpose |
+| --- | --- | --- |
+| `PROXY_KEY` | Worker Secret and bot backend environment | Authenticates backend requests to the Worker |
+| `TELEGRAM_WEBHOOK_SECRET` | Worker Secret, bot backend environment and Telegram webhook registration | Authenticates webhook requests sent by Telegram |
+| `BOT_TOKEN` | Bot backend environment, optionally a Worker Secret | Identifies the Telegram bot for API calls |
+| `WEBHOOK_INBOX` | Worker D1 binding | Names the SQLite database used for webhook updates |
+| `UPSTREAM_ACTION_MS` | Optional Worker variable, default `8000` | Timeout budget for standard API calls |
+| `UPSTREAM_POLL_MS` | Optional Worker variable, default `22000` | Timeout budget for `getUpdates` |
+| `UPSTREAM_UPLOAD_MS` | Optional Worker variable, default `75000` | Timeout budget for uploads |
+
+
 Keep the BotFather token and proxy key in the backend's environment. Send them in headers over HTTPS:
 
 | Header | Value |
@@ -75,6 +105,14 @@ python examples/ornet_connection.py
 The example checks the bot identity and reads the inbox without acknowledging updates. In your service, keep the client open and call `process_batch` from one consumer. Commit your handler's work before it returns, deduplicate by `update_id`, and back off on transient failures. Avoid blindly retrying Telegram message sends after a timeout, because Telegram may already have accepted them.
 
 ## Receive updates with D1
+
+| Route | Method | What it does |
+| --- | --- | --- |
+| `/telegram-webhook` | Telegram POST | Verifies Telegram's webhook secret and stores supported updates in D1 |
+| `/getWebhookInbox?after=N` | Backend GET | Returns up to 10 updates after sequence `N` |
+| `/ackWebhookInbox` | Backend POST | Deletes inbox rows through the acknowledged sequence |
+| `/health` | GET | Checks that the Worker is responding |
+
 
 Register the URL `$WORKER_URL/telegram-webhook` and the matching `TELEGRAM_WEBHOOK_SECRET` as `secret_token` using Telegram's `setWebhook` method. Telegram sends it in `X-Telegram-Bot-Api-Secret-Token`. This incoming route does not use the proxy key or bot token. The Worker verifies the webhook secret and saves the update to D1 before acknowledging it to Telegram.
 
